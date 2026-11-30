@@ -74,8 +74,11 @@ after regenerating with `--sparse`, run `make test` and `make poseidon-diff`.
 * `zkn_poseidon_init` returns `ZKN_INVALID_PARAM` when no table is compiled
   in for the modulus of the Montgomery context and the arity. Tables exist
   for BN254 (Poseidon-1 .. 7) and for the BLS12-381 scalar field
-  (Poseidon-5, the hash of EdDSA / FROST on Bandersnatch, same outputs as
-  before). Any other modulus used to be hashed with the BN254 constants.
+  (Poseidon-5, the hash of EdDSA / FROST on Bandersnatch). Any other modulus
+  used to be hashed with the BN254 constants. At v0.2.7 the BLS12-381 table
+  gave the outputs of the earlier versions. It has since been replaced by
+  the 255/6/8/60 instance of that field (DECISIONS.md, ADR-004), and the
+  outputs on Bandersnatch are no longer those of v0.2.7.
 * `zkn_poseidon_init` refuses `pow != 5`. The exponent was ignored.
 * After `zkn_poseidon`, the state cells past `sizeout` are unspecified.
 * `poseidon_soft_ctx_t` has no `MixColumn` member any more.
