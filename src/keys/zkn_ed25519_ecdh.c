@@ -27,9 +27,8 @@ static void compress_rfc(const uint8_t W[65], uint8_t out32[32])
     out32[31] |= (uint8_t)((W[32] & 1u) << 7);
 }
 
-// RFC 8032 encoding of the neutral element (x = 0, y = 1), and the cofactor.
+// RFC 8032 encoding of the neutral element (x = 0, y = 1).
 static const uint8_t ED25519_IDENTITY_ENC[32] = {1};
-static const uint8_t ED25519_COFACTOR_BE[32]  = {[31] = 8};
 
 int zkn_ed25519_scalarmul_compressed(const uint8_t *scalar_be32,
                                      const uint8_t *compressed_in,
@@ -56,8 +55,12 @@ int zkn_ed25519_scalarmul_compressed(const uint8_t *scalar_be32,
     // (it is the note `random`), so nothing clears the cofactor: a low-order
     // "viewing key" from the host makes the shared point — and the AES key
     // SHA-256(shared) — one of at most 8 public values.
-    memcpy(P8, P, sizeof(P8));
-    if (cx_ecfp_scalar_mult_no_throw(CX_CURVE_Ed25519, P8, ED25519_COFACTOR_BE, 32) != CX_OK)
+    // [8]P by three doublings: cx_ecfp_scalar_mult by 8 would run a full
+    // 256-bit ladder, the cost of a second scalar multiplication. The add
+    // reads its inputs before writing R, so P8 may be both.
+    if (cx_ecfp_add_point_no_throw(CX_CURVE_Ed25519, P8, P, P) != CX_OK
+        || cx_ecfp_add_point_no_throw(CX_CURVE_Ed25519, P8, P8, P8) != CX_OK
+        || cx_ecfp_add_point_no_throw(CX_CURVE_Ed25519, P8, P8, P8) != CX_OK)
         goto out;
     compress_rfc(P8, enc);
     if (memcmp(enc, ED25519_IDENTITY_ENC, 32) == 0)
